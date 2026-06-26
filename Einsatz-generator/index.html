@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Einsatzbild Generator - FF Kasel</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0f0f1a;
+            color: #ffffff;
+            margin: 0;
+            padding: 15px;
+        }
+        /* Passwort-Schutz-Oberfläche */
+        #lock-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #0f0f1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .lock-box {
+            background: #161626;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            border: 1px solid #25253b;
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        .lock-box h3 {
+            margin-top: 0;
+            color: #e60000;
+            margin-bottom: 10px;
+        }
+        .lock-box input[type="text"], .lock-box input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            background: #222236;
+            border: 1px solid #3b3b57;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .lock-box input[type="text"]:focus, .lock-box input[type="password"]:focus {
+            border-color: #e60000;
+            outline: none;
+        }
+        .lock-box button {
+            background: #e60000;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+        }
+        #error-msg {
+            color: #ff3333;
+            font-size: 14px;
+            margin-top: 10px;
+            display: none;
+        }
+        /* Hauptanwendung (Standardmäßig versteckt) */
+        #app-content {
+            display: none;
+        }
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .header h1 {
+            color: #e60000;
+            margin: 0 0 5px 0;
+            font-size: 24px;
+        }
+        .header p {
+            color: #8a8a9e;
+            margin: 0;
+            font-size: 14px;
+        }
+        .layout-grid {
+            display: block;
+        }
+        .card {
+            background: #161626;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            border: 1px solid #25253b;
+        }
+        h2 {
+            margin-top: 0;
+            color: #e60000;
+            font-size: 18px;
+            border-bottom: 1px solid #25253b;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #cdcdde;
+        }
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 11px;
+            background: #222236;
+            border: 1px solid #3b3b57;
+            color: #fff;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        input[type="text"]:focus {
+            border-color: #e60000;
+            outline: none;
+        }
+        .radio-group {
+            background: #222236;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #3b3b57;
+            margin-bottom: 10px;
+        }
+        .radio-option {
+            display: block;
+            margin-bottom: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .radio-option input {
+            margin-right: 8px;
+        }
+        .file-box {
+            background: #1f1f33;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px dashed #444466;
+            margin-top: 10px;
+        }
+        button.download-btn {
+            background: #e60000;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            margin-top: 10px;
+            box-shadow: 0 4px 10px rgba(230,0,0,0.3);
+        }
+        canvas {
+            border: 1px solid #3b3b57;
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            background: #111;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+        }
+        @media (min-width: 768px) {
+            .layout-grid {
+                display: table;
+                width: 100%;
+                table-layout: fixed;
+            }
+            .column {
+                display: table-cell;
+                vertical-align: top;
+                width: 50%;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 1. ANMELDE-BILDSCHIRM (LOGIN) -->
+<div id="lock-screen">
+    <div class="lock-box">
+        <h3>Interner Login</h3>
+        <p style="font-size: 14px; color: #a0a0b0; margin-bottom: 20px;">Bitte gib deine Zugangsdaten ein.</p>
+        
+        <input type="text" id="userInput" placeholder="Benutzername" onkeypress="checkEnter(event)">
+        <input type="password" id="pwInput" placeholder="Passwort" onkeypress="checkEnter(event)">
+        
+        <button onclick="verifyLogin()">Anmelden</button>
+        <div id="error-msg">Zugangsdaten falsch! Zugriff verweigert.</div>
+    </div>
+</div>
+
+<!-- 2. HAUPT-APPLIKATION -->
+<div id="app-content">
+    <div class="main-container">
+        <div class="header">
+            <h1>Einsatzbild-Generator</h1>
+            <p>FF Kasel - Social Media & Dokumentation</p>
+        </div>
+
+        <div class="layout-grid">
+            <div class="column">
+                <div class="card">
+                    <h2>1. Hintergrund & Pager-Rahmen</h2>
+                    <div class="form-group">
+                        <label>Hintergrund wählen:</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="bgSelect" value="bg1" checked onchange="updatePreview()"> Bild 1 (MAN Fahrzeug)
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="bgSelect" value="bg2" onchange="updatePreview()"> Bild 2 (Einsatzszene)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="file-box">
+                        <label style="color: #ff9900; font-size: 13px; font-weight: bold;">Manuelle Bildauswahl (Eigene Fotos laden):</label>
+                        <div style="margin: 8px 0;">
+                            <span style="font-size: 11px; color: #aaa;">Hintergrundbild wählen:</span>
+                            <input type="file" id="localBg" accept="image/*" onchange="loadLocalBg(this)">
+                        </div>
+                        <div>
+                            <span style="font-size: 11px; color: #aaa;">squad.png wählen:</span>
+                            <input type="file" id="localSquad" accept="image/*" onchange="loadLocalSquad(this)">
+                        </div>
+                    </div>
+
+                    <h2>2. Einsatzdaten</h2>
+                    <div class="form-group">
+                        <label>Einsatz-Nr.:</label>
+                        <input type="text" id="einsatzNr" value="" placeholder="z.B. Einsatz Nr. 125" oninput="updatePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label>Datum:</label>
+                        <input type="text" id="datum" value="" placeholder="z.B. 26.06.2026" oninput="updatePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label>Uhrzeit:</label>
+                        <input type="text" id="uhrzeit" value="" placeholder="z.B. 16:45" oninput="updatePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label>Stichwort:</label>
+                        <input type="text" id="stichwort" value="" placeholder="z.B. B2.06" oninput="updatePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label>Meldung:</label>
+                        <input type="text" id="meldung" value="" placeholder="z.B. Rauchwarnmelder" oninput="updatePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label>Ort:</label>
+                        <input type="text" id="ort" value="" placeholder="z.B. Ortslage Schweich" oninput="updatePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label>Einheit:</label>
+                        <input type="text" id="einheit" value="" placeholder="z.B. Einheit Schweich" oninput="updatePreview()">
+                    </div>
+
+                    <button class="download-btn" onclick="downloadImage()">Bild speichern / herunterladen</button>
+                </div>
+            </div>
+
+            <div class="column preview-area">
+                <div class="card">
+                    <h2>Live-Vorschau</h2>
+                    <canvas id="einsatzCanvas" width="1000" height="1000"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Logindaten festlegen
+const VALID_USER = "Bblees";
+const VALID_PW = "Kasel.08";
+
+function verifyLogin() {
+    const userEingabe = document.getElementById("userInput").value;
+    const pwEingabe = document.getElementById("pwInput").value;
+    
+    if (userEingabe === VALID_USER && pwEingabe === VALID_PW) {
+        // Erfolgreich eingeloggt
+        document.getElementById("lock-screen").style.display = "none";
+        document.getElementById("app-content").style.display = "block";
+        initImages();
+    } else {
+        // Fehler anzeigen
+        document.getElementById("error-msg").style.display = "block";
+        document.getElementById("pwInput").value = "";
+    }
+}
+
+function checkEnter(event) {
+    if (event.key === "Enter") {
+        verifyLogin();
+    }
+}
+
+let imgBg1 = new Image();
+let imgBg2 = new Image();
+let imgSquad = new Image();
+
+function initImages() {
+    imgBg1.crossOrigin = "anonymous";
+    imgBg2.crossOrigin = "anonymous";
+    imgSquad.crossOrigin = "anonymous";
+
+    imgBg1.src = 'hintergrund1.jpg';
+    imgBg2.src = 'hintergrund2.jpg';
+    imgSquad.src = 'squad.png';
+
+    imgBg1.onload = updatePreview;
+    imgBg2.onload = updatePreview;
+    imgSquad.onload = updatePreview;
+    
+    updatePreview();
+}
+
+function loadLocalBg(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const selectedBg = document.querySelector('input[name="bgSelect"]:checked').value;
+            if (selectedBg === 'bg1') {
+                imgBg1 = new Image();
+                imgBg1.onload = updatePreview;
+                imgBg1.src = e.target.result;
+            } else {
+                imgBg2 = new Image();
+                imgBg2.onload = updatePreview;
+                imgBg2.src = e.target.result;
+            }
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function loadLocalSquad(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            imgSquad = new Image();
+            imgSquad.onload = updatePreview;
+            imgSquad.src = e.target.result;
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function drawImageCover(ctx, img, x, y, w, h) {
+    if (!img.complete || img.naturalWidth === 0) return false;
+    const imgRatio = img.width / img.height;
+    const canvasRatio = w / h;
+    let sx, sy, sw, sh;
+
+    if (imgRatio > canvasRatio) {
+        sw = img.height * canvasRatio;
+        sh = img.height;
+        sx = (img.width - sw) / 2;
+        sy = 0;
+    } else {
+        swNormally I can help with things like this, but I don't seem to have access to that content. You can try again or ask me for something else.
